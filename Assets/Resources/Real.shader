@@ -26,9 +26,12 @@ Shader "Goofy/Real" {
    half4 f(O i, bool face:SV_IsFrontFace):SV_Target { UNITY_SETUP_INSTANCE_ID(i);
     half4 c; half3 arm; float3 N=normalize(i.n);
     if(_Tri>0.5){ float3 p=i.op/_Tile, on=normalize(i.on), w=pow(abs(on),6); w/=w.x+w.y+w.z; float2 x=p.zy,y=p.xz,z=p.xy;
-     c=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,x)*w.x+SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,y)*w.y+SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,z)*w.z;
-     arm=SAMPLE_TEXTURE2D(_ArmMap,sampler_ArmMap,x).rgb*w.x+SAMPLE_TEXTURE2D(_ArmMap,sampler_ArmMap,y).rgb*w.y+SAMPLE_TEXTURE2D(_ArmMap,sampler_ArmMap,z).rgb*w.z;
-     half3 a=UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,x),_Bump),b=UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,y),_Bump),d=UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,z),_Bump);
+     // only sample the sides that show: most pixels face one way
+     w=max(w-0.04,0); w/=w.x+w.y+w.z; float4 gx=float4(ddx(x),ddy(x)),gy=float4(ddx(y),ddy(y)),gz=float4(ddx(z),ddy(z)); c=0; arm=0; half3 a=half3(0,0,1),b=a,d=a;
+     #define T3(m,q,g) SAMPLE_TEXTURE2D_GRAD(m,sampler##m,q,g.xy,g.zw)
+     UNITY_BRANCH if(w.x>0){ c+=T3(_BaseMap,x,gx)*w.x; arm+=T3(_ArmMap,x,gx).rgb*w.x; a=UnpackNormalScale(T3(_BumpMap,x,gx),_Bump); }
+     UNITY_BRANCH if(w.y>0){ c+=T3(_BaseMap,y,gy)*w.y; arm+=T3(_ArmMap,y,gy).rgb*w.y; b=UnpackNormalScale(T3(_BumpMap,y,gy),_Bump); }
+     UNITY_BRANCH if(w.z>0){ c+=T3(_BaseMap,z,gz)*w.z; arm+=T3(_ArmMap,z,gz).rgb*w.z; d=UnpackNormalScale(T3(_BumpMap,z,gz),_Bump); }
      float3 s=sign(on); float3 na=float3(a.z*s.x,a.y,a.x), nb=float3(b.x,b.z*s.y,b.y), nd=float3(d.x,d.y,d.z*s.z); float3 r=normalize((na+float3(0,on.y,on.z))*w.x+(nb+float3(on.x,0,on.z))*w.y+(nd+float3(on.x,on.y,0))*w.z);
      N=normalize(mul((float3x3)UNITY_MATRIX_M,r/max(Size(),1e-4))); }
     else { c=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv); arm=SAMPLE_TEXTURE2D(_ArmMap,sampler_ArmMap,i.uv).rgb; half3 b=UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,i.uv),_Bump); float3 T=i.t.xyz; if(dot(T,T)>0.01){ T=normalize(T); float3 B=cross(N,T)*i.t.w; N=normalize(T*b.x+B*b.y+N*b.z); } if(!face) N=-N; }

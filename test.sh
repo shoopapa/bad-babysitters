@@ -1,7 +1,8 @@
 #!/bin/zsh
 # ./test.sh <name> [-level 3] [-bots 3] [-quit 20] [-shots 2] [-cam x,y,z,lookx,looky,lookz] [-friend]
+# Speed: ./test.sh b1 -level 1 -bots 3 -bench 12 [-tier 1|2|3 = low|medium|high]  (waits until nothing else runs). Screens: -ui title|pause|tab
 # Plays the last Mac build invisibly (no window, no mouse). Pictures + logs in Shots/<name>. -friend also joins a second real copy over the network.
-cd "${0:A:h}"; N=$1; shift; O="$PWD/Shots/$N"; rm -rf "$O"; mkdir -p "$O/friend"; # Test copies must be silent: rebuild first if this build is from before the mute in Kit.cs.
+cd "${0:A:h}"; [[ -z $GOT ]] && { export GOT=1; M=shared; [[ " $* " == *" -bench "* ]] && M=alone; exec ./lock.py $M "${0:A}" "$@"; }; N=$1; shift; O="$PWD/Shots/$N"; rm -rf "$O"; mkdir -p "$O/friend"; # Test copies must be silent: rebuild first if this build is from before the mute in Kit.cs.
 DLL="Build/Mac/$(cat NAME).app/Contents/Resources/Data/Managed/Assembly-CSharp.dll"; [[ "$DLL" -nt .muted ]] || { echo "rebuilding with test sound muted"; ./build.sh || exit 1; }
 # The user may be playing something: run a background-only clone (no Dock icon, can't take focus), at low priority. Never launch Build/Mac directly.
 T=$(mktemp -d "${TMPDIR:-/tmp}/goofytest.XXXXXX"); trap 'rm -rf "$T"' EXIT; cp -cR "Build/Mac/$(cat NAME).app" "$T/Test.app" && plutil -replace LSBackgroundOnly -bool true "$T/Test.app/Contents/Info.plist" && plutil -replace CFBundleIdentifier -string com.goofy.hiddentest "$T/Test.app/Contents/Info.plist" && codesign -f -s - "$T/Test.app" 2>/dev/null || { echo "could not make hidden test copy"; exit 1; }
