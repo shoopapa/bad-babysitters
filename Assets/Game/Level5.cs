@@ -99,6 +99,7 @@ public class Level5 : Stage {
     void Wake(float a) => sleep = Mathf.Max(Lit / (float)Lights, sleep - a); // never loses a light that's lit
     public override void Noise(Vector3 at, float loud) { if (phase2 && BB.phase == 1 && loud > .6f && InCrib && (at - BB.baby.pos).magnitude < 7) { Wake(.06f * loud); Guide.Why("Shh! That noise disturbed him", 3); } }
     public override string[] powers => new[] { "scream", "fire" }; public override bool fighting => !phase2; public override bool things => !phase2; public override string won => "He's asleep. You survived the night";
+    public override string Side(Player p) => phase2 ? "Your job: stay far from the crib, so the hands chase you" : null;
     public override (string, Vector3) Aim() { int i = back[0] <= 0 && (back[1] > 0 || state[0] > 0) ? 0 : 1; return ("one of their hands", HandAt(i)); }
     public override (string, Ent, Vector3?, bool) Say() {
         if (BB.phase != 1) return default; if (!peeled) return ("His parents are home early...", null, null, true); if (snatch >= 0) return ("They've got the baby! Throw something at that hand", BB.baby, null, true); if (!phase2) return default;

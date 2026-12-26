@@ -21,7 +21,7 @@ Co-op horror comedy for 1-8 players. You babysit a grown man in a suit who is a 
 4. If he cries, monsters come. Pick him up to calm him.
 5. Torchlight burns monsters away. Someone should carry one.
 
-The line at the top of the screen always says the next step, with a small marker on the thing it means. Hold TAB to read it again. Level 1 teaches all of this before anything attacks.
+The line at the top of the screen always says the next step, with a small marker on the thing it means. Hold TAB to read it again. With friends, a smaller blue line tells you your own job. Level 1 teaches all of this before anything attacks.
 
 | Food | Glow | He does |
 |---|---|---|

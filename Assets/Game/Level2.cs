@@ -25,7 +25,8 @@ public class Level2 : Stage {
             }
             for (int i = 0; i < 26; i++) { float a = i * 2.39f, d = .1f + i % 4 * .07f; G.Box(t, new Vector3((i % 2 * 2 - 1) * (2.7f + .5f * Mathf.Sin(a)), d * .25f, -16.5f + i * 1.3f), new Vector3(d * 1.4f, d * .5f, d), i % 3 == 0 ? "long_white_tiles*#8a958c" : "white_plaster_rough_01*#85837a", false, new Vector3(i * 7 % 20, i * 71, i * 11 % 25)); }
             for (int i = 0; i < 7; i++) { bool on = i % 2 == 1; var p = new Vector3(i % 3 - 1, Hgt - .12f, -15 + i * 5); Art.Model(t, "mounted_fluorescent_lights", p, 1.4f, new Vector3(0, i * 90, i == 4 ? 14 : 0), false); if (on) Tube(t, p + Vector3.down * .14f, "#b9e6c4", 8, 12, i == 3); }
-            Tube(t, new Vector3(-7.2f, 4.2f, -12), "#b4dcc6", 3.5f, 9, false); Tube(t, new Vector3(7.2f, 4.2f, 0), "#b4dcc6", 3.5f, 9, false); Tube(t, new Vector3(-7.2f, 4.2f, 12), "#a8d4c2", 3, 9, false);
+            foreach (int sd in new[] { -1, 1 }) for (int q = -1; q <= 1; q++) Tube(t, new Vector3(sd * 7.2f, 4.2f, q * 12), "#b4dcc6", (sd + q & 1) == 0 ? 6 : 4.5f, 10, false); // every ward has one tube still working
+            foreach (int sd in new[] { -1, 1 }) for (int q = -1; q <= 1; q++) Level1.Practical(t, new Vector3(sd * 9.9f, .02f, q * 12 + (sd + q & 1) * 3.2f - 1.6f), 4.5f, 7);
             Level1.Practical(t, new Vector3(4.6f, .85f, -16.3f), 5, 9, true); Level1.Practical(t, new Vector3(-4.6f, .85f, -4.3f), 4, 8); Art.Model(t, "fire_alarm", new Vector3(-3.36f, 2.2f, -8), .3f, new Vector3(0, 90, 0), false); Art.Model(t, "korean_fire_extinguisher_01", new Vector3(3.15f, 0, 8.6f), .7f, default, false, true); H.Merge(t, 6, t.GetComponentsInChildren<TubeView>().Select(q => q.tube).ToArray()); });
         Kit.Kind("l2nurse", e => { var v = e.gameObject.AddComponent<NurseView>(); v.rig = Art.Human(e.transform, "Medical_Female_01", new Vector3(0, -2.4f, -2.2f), 9, default, "m_idle_breathe_01"); v.rig.Hitboxes(); v.glow = Art.Lamp(e.transform, new Vector3(0, 1.1f, 4.6f), "#c8ffd8", 1.5f, 8); Fail = 0; });
     }
@@ -47,14 +48,15 @@ public class Level2 : Stage {
     public override float roof => Hgt + .1f;
     public override Rect room => new Rect(-11.1f, -18.1f, 22.2f, 36.2f);
     int hushes; public override string won => "She's asleep. Tiptoe out";
-    public override (string, Vector3) Aim() => (Two ? "her mouth" : "her ear", nurse ? Head : default);
+    public override string Side(Player p) => BB.phase != 1 || p.hold ? null : Two ? "Your job: run around, away from the baby. The nurse follows loud steps" : "Your job: throw noisy things. The nurse follows noise";
+    public override (string, Vector3) Aim() => (Two ? "the nurse's mouth" : "the nurse's ear", nurse ? Head : default);
     Ent NearNoise => louds.Where(l => l.e && !l.e.gone && l.mass < 5 && l.e.holders.Count == 0).OrderBy(l => (l.e.pos - BB.baby.pos).sqrMagnitude).Select(l => l.e).FirstOrDefault(); static bool Noisemaker(Ent e) => e && e.kind == "prop" && (e.Str("m") == "brass_pot_01" || e.Str("m") == "alarm_clock_01" || e.Str("m") == "metal_trash_can");
     public override (string, Ent, Vector3?, bool) Say() {
         if (BB.phase != 1 || !nurse) return default; var b = BB.brain; bool ok = b.ammo > 0 && b.power != BB.learned; if (state == S.Hush) return ("Lights out! Stand still. The nurse grabs whoever moves", null, null, true); if (!ok) return default;
         if (Targets().Any()) return (Two ? "Now! Fire into the nurse's open mouth" : "Now! Fire into the nurse's ear", null, Head, true);
         if (Two) return ("Hold him ready. The nurse comes to shush you: fire when her mouth opens", null, Head, false); if (state == S.Go && bait) return ("The nurse heard that! Hold him ready for when she listens", null, Head, false);
         return ("Now throw something noisy, so the nurse puts her ear down", NearNoise, null, false); }
-    public override string Tip(Player p, Ent e) => p.hold && Noisemaker(p.hold) ? "!RMB:throw it to make a noise" : !p.hold && Noisemaker(e) ? "LMB:take it. She comes to loud noises" : null;
+    public override string Tip(Player p, Ent e) => p.hold && Noisemaker(p.hold) ? "!RMB:throw it to make a noise" : !p.hold && Noisemaker(e) ? "LMB:take it. The nurse comes to loud noises" : null;
     public override void Recover() { if (!Two) { hurt = Mathf.Max(0, hurt - 1); nurse.Set("hurt", (float)hurt / Need); } else { sick = Mathf.Max(0, sick - 1); nurse.Set("sick", (float)sick / Need); } }
     public override IEnumerable<(Vector3 pos, float r)> Danger() { if (nurse && pend > 0) yield return (Head, 4.4f); }
     public override IEnumerable<(Vector3 pos, float radius)> Targets() { if (nurse && BB.phase == 1 && (state == S.Listen && !Two || state == S.Open && Two)) yield return (Head, 1.4f); }

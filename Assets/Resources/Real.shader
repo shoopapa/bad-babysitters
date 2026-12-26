@@ -37,8 +37,10 @@ Shader "Goofy/Real" {
     else { c=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv); arm=SAMPLE_TEXTURE2D(_ArmMap,sampler_ArmMap,i.uv).rgb; half3 b=UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,i.uv),_Bump); float3 T=i.t.xyz; if(dot(T,T)>0.01){ T=normalize(T); float3 B=cross(N,T)*i.t.w; N=normalize(T*b.x+B*b.y+N*b.z); } if(!face) N=-N; }
     if(_Clip>0.5) clip(c.a-_Cutoff); c*=_BaseColor;
     SurfaceData s=(SurfaceData)0; s.albedo=c.rgb; s.alpha=1; s.occlusion=lerp(1,arm.r,_HasArm); s.smoothness=lerp(_Smooth,1-arm.g,_HasArm); s.metallic=lerp(_Metal,arm.b,_HasArm); s.emission=c.rgb*_Emit; s.normalTS=half3(0,0,1);
+    if(_Clip>0.5){ float3 V=GetWorldSpaceNormalizeViewDir(i.ws); float nv=dot(N,V); if(nv<0.25) N=normalize(N+V*(0.25-nv)); s.smoothness=min(s.smoothness,0.12); } // hair and leaves: no sky glare on strips that face away
     InputData d=(InputData)0; d.positionWS=i.ws; d.positionCS=i.cs; d.normalWS=N; d.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.ws); d.shadowCoord=TransformWorldToShadowCoord(i.ws); d.fogCoord=i.fog; d.bakedGI=SampleSH(N); d.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.cs); d.shadowMask=half4(1,1,1,1);
     half4 o=UniversalFragmentPBR(d,s); if(_Skin>0.5){ Light l=GetMainLight(d.shadowCoord); float w=saturate((dot(N,l.direction)+0.4)/1.4)-saturate(dot(N,l.direction)); o.rgb+=c.rgb*l.color*w*half3(0.45,0.13,0.07); }
+    { half3 li=max(o.rgb-s.emission,0); half m=max(li.r,max(li.g,li.b)); if(m>0.7){ half x=m-0.7; li*=(0.7+x/(1+x*1.8))/m; } o.rgb=li+s.emission; } // strong light close by never burns out to white
     o.rgb=MixFog(o.rgb,i.fog); return half4(o.rgb,1); }
    ENDHLSL }
   Pass { Name "Shadow" Tags{"LightMode"="ShadowCaster"} ColorMask 0

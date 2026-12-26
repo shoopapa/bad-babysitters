@@ -64,7 +64,7 @@ public class Level4 : Stage {
     public override string foe => p2 ? "The woman is" : "The giant baby is";
     public override string BotPower => BB.learned == "scream" ? "vomit" : BB.learned == "vomit" ? "scream" : p2 ? "vomit" : "scream";
     public override string won => "She dropped him! One more house: home";
-    public override (string, Vector3) Aim() => (p2 ? "her" : "the big baby's mouth", boss ? p2 ? boss.pos + Vector3.up * 2.2f : Mouth : default);
+    public override (string, Vector3) Aim() => (p2 ? "the woman" : "the giant baby's mouth", boss ? p2 ? boss.pos + Vector3.up * 2.2f : Mouth : default);
     public override (string, Ent, Vector3?, bool) Say() {
         if (BB.phase != 1 || !boss || st == 8) return default; var b = BB.brain; bool ok = b.ammo > 0 && b.power != BB.learned; if (st == 2) return ("She's charging! Run to the side", null, null, true); if (!ok) return default;
         if (!p2) return st == 1 && (hits == 0 || tm < Open) ? ("Now! Fire into the giant baby's mouth", null, Mouth, true) : ("When the giant bald baby opens his mouth, fire into it", null, Mouth, false);

@@ -5,6 +5,7 @@ public class Level1 : Stage {
     // The lesson: 0 feed him, 1 fire him at the junk in the doorway, 2 burn the thing that was behind it, 3 the other food, 4 the clock.
     int step1; Ent junk, junk2; Thing first; float after; public override bool wants => step1 == 0 || step1 == 3; public override bool Ready => step1 == 4 && (after -= Time.deltaTime) < 0; public override bool things => BB.phase == 1;
     static readonly Vector3 Hole = new Vector3(-3, 1.3f, 4.5f);
+    public override string Side(Player p) => BB.phase == 1 && !p.hold ? "Your job: tease the clock. It charges at whoever is closest" : null;
     public override (string, Vector3) Aim() => ("the clock", clock ? clock.pos + Vector3.up * 1.7f : default); public override string won => "The clock has stopped. On to the hospital";
     public override bool Lesson(out string f) { f = step1 == 1 && BB.brain.ammo == 0 ? "bananas" : ""; return f != ""; }
     static Ent Bananas => BB.FoodNow.Where(x => x.Str("m") == "bananas").OrderBy(x => (x.pos - BB.baby.pos).sqrMagnitude).FirstOrDefault();
